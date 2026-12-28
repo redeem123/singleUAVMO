@@ -20,19 +20,13 @@ def _resample_path(path_xyz: np.ndarray, n_samples: int) -> np.ndarray:
     if total <= 0:
         return np.repeat(path_xyz[:1], n_samples, axis=0)
     targets = np.linspace(0.0, total, n_samples)
-    out = np.zeros((n_samples, 3), dtype=float)
-    seg_idx = 0
-    for idx, t in enumerate(targets):
-        while seg_idx < len(seg_lengths) - 1 and cum[seg_idx + 1] < t:
-            seg_idx += 1
-        t0 = cum[seg_idx]
-        t1 = cum[seg_idx + 1]
-        if t1 <= t0:
-            out[idx] = path_xyz[seg_idx]
-            continue
-        alpha = (t - t0) / (t1 - t0)
-        out[idx] = (1.0 - alpha) * path_xyz[seg_idx] + alpha * path_xyz[seg_idx + 1]
-    return out
+    # Match the original strict "< target" walk at knots and repeated points.
+    segments = np.searchsorted(cum[1:], targets, side="left")
+    start = cum[segments]
+    width = cum[segments + 1] - start
+    alpha = np.divide(targets - start, width, out=np.zeros_like(targets), where=width > 0)
+    alpha = alpha[:, None]
+    return (1.0 - alpha) * path_xyz[segments] + alpha * path_xyz[segments + 1]
 
 
 def evaluate_mission_details(
