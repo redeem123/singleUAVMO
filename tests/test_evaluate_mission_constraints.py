@@ -4,10 +4,18 @@ import unittest
 
 import numpy as np
 
-from uav_benchmark.core.evaluate_mission import evaluate_mission_details
+from uav_benchmark.core.evaluate_mission import _resample_path, evaluate_mission_details
 
 
 class EvaluateMissionConstraintsTest(unittest.TestCase):
+    def test_resampling_repeated_waypoints_and_exact_knots(self) -> None:
+        path = np.array([[0., 0., 0.], [0., 0., 0.], [2., 0., 0.],
+                         [2., 0., 0.], [2., 2., 0.], [2., 2., 0.]])
+        expected = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0], [2, 2, 0]])
+        np.testing.assert_array_equal(_resample_path(path, 5), expected)
+        np.testing.assert_array_equal(_resample_path(path[:2], 5), np.zeros((5, 3)))
+        self.assertEqual(_resample_path(path, 0).shape, (0, 3))
+
     def test_separation_violation_reflected_in_conflict(self) -> None:
         model = {
             "xmin": 1.0,
